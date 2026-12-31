@@ -1,0 +1,18 @@
+# InfraDash collectors — cron schedule
+# m h dom mon dow command
+PATH=/usr/local/bin:/usr/bin:/bin
+
+# Cloudflare: cada hora
+0 * * * * root python /app/cf-collector.py >> /var/log/cf-collector.log 2>&1
+
+# Cloudflared tunnel health: cada 30 segundos (via loop)
+* * * * * root for i in 1 2; do python /app/cloudflared-health.py >> /var/log/tunnel-health.log 2>&1; sleep 30; done
+
+# Google Search Console: cada 6 horas
+0 */6 * * * root python /app/gsc-collector.py >> /var/log/gsc-collector.log 2>&1
+
+# Resumen diario a las 09:00 hora México (15:00 UTC)
+0 15 * * * root python /app/daily-summary.py >> /var/log/daily-summary.log 2>&1
+
+# Limpieza de logs de colectores: semanal
+0 3 * * 0 root truncate -s 0 /var/log/cf-collector.log /var/log/gsc-collector.log /var/log/tunnel-health.log /var/log/daily-summary.log

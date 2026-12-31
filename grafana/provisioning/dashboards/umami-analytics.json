@@ -1,0 +1,288 @@
+{
+  "uid": "umami-analytics",
+  "title": "Umami — Analítica Web",
+  "tags": ["umami", "analytics", "infradash"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5m",
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Resumen — últimos 7 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Visitas (pageviews)",
+      "gridPos": { "x": 0, "y": 1, "w": 6, "h": 4 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "fixed", "fixedColor": "blue" }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE event_type = 1) AS \"Visitas\" FROM website_event WHERE created_at >= NOW() - INTERVAL '7 days'",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Visitantes únicos",
+      "gridPos": { "x": 6, "y": 1, "w": 6, "h": 4 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "fixed", "fixedColor": "green" }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(DISTINCT session_id) AS \"Visitantes\" FROM website_event WHERE created_at >= NOW() - INTERVAL '7 days'",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Sesiones (visits)",
+      "gridPos": { "x": 12, "y": 1, "w": 6, "h": 4 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "fixed", "fixedColor": "purple" }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(DISTINCT visit_id) AS \"Sesiones\" FROM website_event WHERE created_at >= NOW() - INTERVAL '7 days'",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Eventos personalizados",
+      "gridPos": { "x": 18, "y": 1, "w": 6, "h": 4 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"] },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "fixed", "fixedColor": "orange" }
+        }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE event_type = 2) AS \"Eventos\" FROM website_event WHERE created_at >= NOW() - INTERVAL '7 days'",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 6,
+      "type": "row",
+      "title": "Tráfico por sitio — últimos 7 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Tráfico por sitio",
+      "gridPos": { "x": 0, "y": 6, "w": 24, "h": 8 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Visitas", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT w.name AS \"Sitio\", w.domain AS \"Dominio\", COUNT(e.event_id) FILTER (WHERE e.event_type = 1) AS \"Visitas\", COUNT(DISTINCT e.session_id) AS \"Visitantes\", COUNT(DISTINCT e.visit_id) AS \"Sesiones\" FROM website w LEFT JOIN website_event e ON e.website_id = w.website_id AND e.created_at >= NOW() - INTERVAL '7 days' GROUP BY w.name, w.domain ORDER BY \"Visitas\" DESC",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Tendencia diaria — últimos 30 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Visitas por día y sitio",
+      "gridPos": { "x": 0, "y": 15, "w": 24, "h": 8 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "tooltip": { "mode": "multi" },
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT date_trunc('day', e.created_at)::timestamptz AS \"time\", w.name AS metric, COUNT(*) AS value FROM website_event e JOIN website w ON w.website_id = e.website_id WHERE e.event_type = 1 AND e.created_at >= NOW() - INTERVAL '30 days' GROUP BY 1,2 ORDER BY 1",
+          "format": "time_series",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 10,
+      "type": "row",
+      "title": "Top páginas — últimos 7 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Top 20 páginas",
+      "gridPos": { "x": 0, "y": 24, "w": 24, "h": 9 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Visitas", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT w.name AS \"Sitio\", e.url_path AS \"Página\", COUNT(*) AS \"Visitas\" FROM website_event e JOIN website w ON w.website_id = e.website_id WHERE e.event_type = 1 AND e.created_at >= NOW() - INTERVAL '7 days' GROUP BY w.name, e.url_path ORDER BY \"Visitas\" DESC LIMIT 20",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Fuentes de tráfico — últimos 7 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 33, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Top 20 fuentes",
+      "gridPos": { "x": 0, "y": 34, "w": 24, "h": 9 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Visitas", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT w.name AS \"Sitio\", COALESCE(NULLIF(e.referrer_domain, ''), 'Directo') AS \"Origen\", COUNT(*) AS \"Visitas\" FROM website_event e JOIN website w ON w.website_id = e.website_id WHERE e.event_type = 1 AND e.created_at >= NOW() - INTERVAL '7 days' GROUP BY w.name, \"Origen\" ORDER BY \"Visitas\" DESC LIMIT 20",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    },
+
+    {
+      "id": 14,
+      "type": "row",
+      "title": "Dispositivos y ubicación — últimos 7 días",
+      "collapsed": false,
+      "gridPos": { "x": 0, "y": 43, "w": 24, "h": 1 }
+    },
+
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Top 20 combinaciones (browser / OS / device / país)",
+      "gridPos": { "x": 0, "y": 44, "w": 24, "h": 9 },
+      "datasource": { "type": "postgres", "uid": "PUMAMIDB20260712" },
+      "options": {
+        "showHeader": true,
+        "sortBy": [{ "displayName": "Sesiones", "desc": true }]
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [
+        {
+          "rawSql": "SELECT w.name AS \"Sitio\", s.browser AS \"Browser\", s.os AS \"OS\", s.device AS \"Device\", s.country AS \"País\", COUNT(DISTINCT s.session_id) AS \"Sesiones\" FROM session s JOIN website w ON w.website_id = s.website_id WHERE s.created_at >= NOW() - INTERVAL '7 days' GROUP BY w.name, s.browser, s.os, s.device, s.country ORDER BY \"Sesiones\" DESC LIMIT 20",
+          "format": "table",
+          "rawQuery": true,
+          "refId": "A"
+        }
+      ]
+    }
+
+  ]
+}

@@ -1,0 +1,83 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ['alertmanager:9093']
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  # ── monitor (local) ────────────────────────────────────
+  - job_name: 'node-monitor'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+        labels:
+          instance: 'monitor'
+          env: 'production'
+
+  - job_name: 'cadvisor-monitor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+        labels:
+          instance: 'monitor'
+          env: 'production'
+
+  # ── home-server (vía Cloudflare Tunnel) ───────────────────────
+  - job_name: 'node-home-server'
+    scheme: https
+    http_headers:
+      CF-Access-Client-Id:
+        secrets: ['${CF_ACCESS_CLIENT_ID}']
+      CF-Access-Client-Secret:
+        secrets: ['${CF_ACCESS_CLIENT_SECRET}']
+    static_configs:
+      - targets: ['home-server-node.example.com']
+        labels:
+          instance: 'home-server'
+          env: 'home'
+  - job_name: 'cadvisor-home-server'
+    scheme: https
+    http_headers:
+      CF-Access-Client-Id:
+        secrets: ['${CF_ACCESS_CLIENT_ID}']
+      CF-Access-Client-Secret:
+        secrets: ['${CF_ACCESS_CLIENT_SECRET}']
+    static_configs:
+      - targets: ['home-server-cadvisor.example.com']
+        labels:
+          instance: 'home-server'
+          env: 'home'
+
+  # ── app-server (vía VPC interna) ──────────────────────────
+  - job_name: 'app'
+    authorization:
+      credentials: '${APP_METRICS_TOKEN}'
+    static_configs:
+      - targets: ['10.0.0.10:9091']
+        labels:
+          instance: 'app-server'
+          app: 'app'
+          env: 'production'
+
+  - job_name: 'node-app-server'
+    static_configs:
+      - targets: ['10.0.0.10:9100']
+        labels:
+          instance: 'app-server'
+          env: 'production'
+
+  - job_name: 'cadvisor-app-server'
+    static_configs:
+      - targets: ['10.0.0.10:8080']
+        labels:
+          instance: 'app-server'
+          env: 'production'
+
+  # ── Prometheus self-monitoring ─────────────────────────────
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']

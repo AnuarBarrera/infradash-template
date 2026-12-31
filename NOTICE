@@ -1,0 +1,6 @@
+InfraDash Template
+Copyright 2026 Anuar Barrera
+
+grafana/provisioning/dashboards/node-exporter.json is based on "Node Exporter Full"
+(https://github.com/rfmoz/grafana-dashboards), licensed under the Apache License 2.0.
+It was adapted for the data sources provisioned in this repository.

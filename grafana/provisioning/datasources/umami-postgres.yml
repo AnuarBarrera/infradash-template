@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: Umami PostgreSQL
+    type: grafana-postgresql-datasource
+    uid: PUMAMIDB20260712
+    access: proxy
+    url: postgres-analytics:5432
+    database: umami
+    user: monitor
+    secureJsonData:
+      password: ${PG_PASSWORD}
+    jsonData:
+      sslmode: disable
+      postgresVersion: 1600
+      timescaledb: false
+    editable: false

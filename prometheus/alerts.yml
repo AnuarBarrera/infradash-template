@@ -1,0 +1,118 @@
+groups:
+  - name: infradash.infra
+    rules:
+      # Disco > 80% → warning
+      - alert: DiskSpaceWarning
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disco bajo en {{ $labels.instance }}"
+          description: "Disco con {{ $value }}% de espacio libre en {{ $labels.instance }}"
+
+      # Disco > 90% → critical
+      - alert: DiskSpaceCritical
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CRITICO: Disco casi lleno en {{ $labels.instance }}"
+          description: "Disco con {{ $value }}% de espacio libre. Accion inmediata requerida."
+
+      # RAM > 90% → warning
+      - alert: MemoryHighUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "RAM alta en {{ $labels.instance }}"
+          description: "Uso de RAM al {{ $value | printf \"%.0f\" }}% en {{ $labels.instance }}"
+
+      # Target caído > 1 min → warning
+      - alert: TargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Target caido: {{ $labels.job }} en {{ $labels.instance }}"
+          description: "Prometheus no puede scrapear {{ $labels.instance }} hace mas de 1 minuto"
+
+  - name: infradash.home-server
+    rules:
+      # Temperatura CPU alta → riesgo de apagado por calor
+      - alert: HomeServerHighTemp
+        expr: node_hwmon_temp_celsius{instance="home-server"} > 75
+        for: 3m
+        labels:
+          severity: warning
+          host: home-server
+        annotations:
+          summary: "🌡️ home-server: temperatura alta ({{ $value | printf \"%.0f\" }}°C)"
+          description: "CPU a {{ $value | printf \"%.0f\" }}°C por 3+ minutos. Si sigue subiendo puede apagarse por protección térmica."
+
+      # Carga CPU sostenida → riesgo de congelamiento
+      - alert: HomeServerHighLoad
+        expr: node_load15{instance="home-server"} > 3.5
+        for: 10m
+        labels:
+          severity: warning
+          host: home-server
+        annotations:
+          summary: "⚡ home-server: carga alta (load15={{ $value | printf \"%.1f\" }})"
+          description: "Carga promedio de 15 min en {{ $value | printf \"%.1f\" }} por 10+ minutos. El sistema puede congelarse o no responder."
+
+      # RAM crítica
+      - alert: HomeServerHighMemory
+        expr: (1 - (node_memory_MemAvailable_bytes{instance="home-server"} / node_memory_MemTotal_bytes{instance="home-server"})) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          host: home-server
+        annotations:
+          summary: "💾 home-server: RAM al {{ $value | printf \"%.0f\" }}%"
+          description: "Uso de memoria en {{ $value | printf \"%.0f\" }}% por 5+ minutos. Riesgo de OOM killer o congelamiento."
+
+      # home-server sin respuesta
+      - alert: HomeServerOffline
+        expr: up{instance="home-server"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          host: home-server
+        annotations:
+          summary: "🔴 home-server DESCONECTADO"
+          description: |
+            home-server no responde desde hace más de 2 minutos.
+            Para diagnosticar revisa en Grafana los valores justo antes de la caída:
+            • Temp CPU alta (>75°C) → apagado por sobrecalentamiento
+            • Load15 alto (>3.5) → congelamiento por sobrecarga
+            • RAM al tope → OOM killer
+            • Métricas normales antes de caer → posible corte de luz
+            Si hubo alerta previa de HomeServerHighTemp/HighLoad/HighMemory esa es la causa.
+            Dashboard: https://monitor.example.com
+
+  - name: infradash.containers
+    rules:
+      # Contenedor caído > 1 min → critical
+      - alert: ContainerDown
+        expr: (time() - container_last_seen{name!=""}) > 60
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Contenedor caido: {{ $labels.name }}"
+          description: "El contenedor {{ $labels.name }} no responde en {{ $labels.instance }}"
+
+      # Contenedor usando > 90% CPU sostenido
+      - alert: ContainerHighCPU
+        expr: rate(container_cpu_usage_seconds_total{name!=""}[5m]) * 100 > 90
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU alta en contenedor {{ $labels.name }}"
+          description: "{{ $labels.name }} usa {{ $value | printf \"%.0f\" }}% CPU en {{ $labels.instance }}"

@@ -1,0 +1,38 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  # URL de Loki en monitor vía Cloudflare Tunnel
+  - url: https://loki.example.com/loki/api/v1/push
+
+scrape_configs:
+  - job_name: home-server-system
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: syslog
+          host: home-server
+          __path__: /var/log/syslog
+
+  - job_name: home-server-auth
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: auth
+          host: home-server
+          __path__: /var/log/auth.log
+
+  - job_name: home-server-docker
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: docker
+          host: home-server
+          __path__: /var/log/docker*

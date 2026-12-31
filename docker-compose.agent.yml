@@ -1,0 +1,52 @@
+# home-server — Agentes remotos
+# Copiar este archivo al home-server junto con .env.home-server
+# docker compose -f docker-compose.agent.yml up -d
+
+services:
+  node-exporter:
+    image: prom/node-exporter:latest
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  # Configurar PORTAINER_EDGE_ID y PORTAINER_EDGE_KEY en .env
+  portainer-edge-agent:
+    image: portainer/agent:latest
+    restart: unless-stopped
+    environment:
+      - EDGE=1
+      - EDGE_ID=${PORTAINER_EDGE_ID}
+      - EDGE_KEY=${PORTAINER_EDGE_KEY}
+      - EDGE_INSECURE_POLL=1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/lib/docker/volumes:/var/lib/docker/volumes
+
+  # Envía logs a Loki en monitor
+  promtail:
+    image: grafana/promtail:latest
+    restart: unless-stopped
+    volumes:
+      - /var/log:/var/log:ro
+      - ./promtail/config.yml:/etc/promtail/config.yml:ro
+
+# Impacto en home-server: ~150-200 MB RAM extra, ~500 MB disco (imágenes)

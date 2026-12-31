@@ -1,0 +1,13 @@
+.env
+collectors/config/sa-key.json
+backups/
+*.log
+__pycache__/
+*.pyc
+mcp-umami/node_modules/
+mcp-umami/dist/
+mcp-umami/coverage/
+secrets/
+.venv/
+.pytest_cache/
+node_modules/
